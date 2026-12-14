@@ -41,7 +41,7 @@
   function maskPhone(s){ s=String(s); return s.length<=6 ? '***' : s.slice(0,4)+'•••••'+s.slice(-2); }
   function maskHash(s){ s=String(s); return s.length<=8 ? '***' : s.slice(0,8)+'…'; }
   function maskAuthDate(s){ return String(s).replace(/\d(?=\d{2})/g,'•'); }
-  function out(id, obj){ var el=document.getElementById(id); el.textContent += (el.textContent==='…'||el.textContent==='—'?'':'\n') + obj; }
+  function out(id, obj){ var el=document.getElementById(id); el.textContent = (el.textContent ? el.textContent.replace(/^(\.\.\.|—)\n?/,'') + '\n' : '') + obj; }
   try{ document.getElementById('origin').textContent = location.origin; }catch(e){}
   try{ document.getElementById('twh').textContent = typeof WebViewHandler; }catch(e){ document.getElementById('twh').textContent='ERR '+e; }
   try{ document.getElementById('kwh').textContent = Object.keys(WebViewHandler).join(', '); }catch(e){}
