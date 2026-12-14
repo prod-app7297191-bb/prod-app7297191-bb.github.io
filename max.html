@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAX WebApp bridge — PoC</title>
+<style>
+  body{font:15px/1.45 -apple-system,Roboto,"Segoe UI",Arial,sansospace;background:#0f1115;color:#e6e8ee;margin:0;padding:14px}
+  h1{font-size:18px;margin:0 0 10px}
+  .card{background:#171a21;border:1px solid #262a35;border-radius:10px;padding:10px 12px;margin:0 0 10px}
+  .k{color:#8b93a7;font-size:12px}
+  .v{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+  button{background:#2f6fed;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:15px}
+  pre{background:#0b0d12;border-radius:8px;padding:10px;margin:8px 0 0;white-space:pre-wrap;word-break:break-all;font-size:13px}
+  .ok{color:#4ade80}.warn{color:#fbbf24}
+</style>
+</head>
+<body>
+<h1>MAX WebApp bridge — PoC (сторонний origin)</h1>
+
+<div class="card">
+  <div class="k">origin</div><div class="v" id="origin">—</div>
+  <div class="k">typeof WebViewHandler</div><div class="v" id="twh">—</div>
+  <div class="k">Object.keys(WebViewHandler)</div><div class="v" id="kwh">—</div>
+  <div class="k">typeof AndroidPerf</div><div class="v" id="tperf">—</div>
+</div>
+
+<div class="card">
+  <div class="k">Ответы моста (WebApp.sendEvent) — автоматически при загрузке, без клика</div>
+  <pre id="auto">…</pre>
+</div>
+
+<div class="card">
+  <div class="k">WebAppRequestPhone — после системного шита «Поделиться номером телефона?» (номер маскируется на странице)</div>
+  <button id="btnPhone">Request Phone</button>
+  <pre id="phone">—</pre>
+</div>
+
+<script>
+(function(){
+  function maskPhone(s){ s=String(s); return s.length<=6 ? '***' : s.slice(0,4)+'•••••'+s.slice(-2); }
+  function maskHash(s){ s=String(s); return s.length<=8 ? '***' : s.slice(0,8)+'…'; }
+  function maskAuthDate(s){ return String(s).replace(/\d(?=\d{2})/g,'•'); }
+  function out(id, obj){ var el=document.getElementById(id); el.textContent += (el.textContent==='…'||el.textContent==='—'?'':'\n') + obj; }
+  try{ document.getElementById('origin').textContent = location.origin; }catch(e){}
+  try{ document.getElementById('twh').textContent = typeof WebViewHandler; }catch(e){ document.getElementById('twh').textContent='ERR '+e; }
+  try{ document.getElementById('kwh').textContent = Object.keys(WebViewHandler).join(', '); }catch(e){}
+  try{ document.getElementById('tperf').textContent = typeof AndroidPerf; }catch(e){}
+
+  var reqs = {};
+  function onEvent(name, data){
+    var d = data; try{ d = (typeof data==='string') ? JSON.parse(data) : data; }catch(e){}
+    var line;
+    if (name==='WebAppRequestPhone' && d && typeof d==='object' && d.phone){
+      line = name+' '+JSON.stringify({requestId:d.requestId, phone:maskPhone(d.phone), hash:maskHash(d.hash||''), authDate:maskAuthDate(d.authDate||'')});
+      out('phone', line);
+    } else if (name==='WebAppRequestPhone') {
+      out('phone', name+' '+JSON.stringify(d));
+    } else {
+      line = name+' '+JSON.stringify(d);
+      out('auto', line);
+    }
+    reqs[name] = d;
+  }
+  // Нативная сторона МАКС доставляет ответы через evaluateJavascript → WebApp.sendEvent(event, data)
+  window.WebApp = {
+    sendEvent: function(e, t){ onEvent(e, t); },
+    receiveEvent: function(e, t){ onEvent(e, t); },
+    transport: { messageCallback: function(e, t){ onEvent(e, t); } },
+    onEvent: function(){}, offEvent: function(){}, postEvent: function(e, t){ try{ WebViewHandler.postEvent(e, JSON.stringify(t||{})); }catch(x){} }
+  };
+  window.addEventListener('WebAppEvent', function(e){ if (e && e.detail) onEvent(e.detail.type||'WebAppEvent', e.detail); });
+
+  function call(name, extra){
+    var payload = Object.assign({requestId: name.toLowerCase()+'-'+Date.now()+Math.floor(Math.random()*1000)}, extra||{});
+    try{ WebViewHandler.postEvent(name, JSON.stringify(payload)); }catch(e){ out('auto', 'ERR '+name+': '+e); }
+  }
+  call('WebAppGetLaunchContext');
+  call('WebAppGetViewportSize');
+  document.getElementById('btnPhone').addEventListener('click', function(){ out('phone', '→ WebAppRequestPhone отправлен, ожидается шит согласия…'); call('WebAppRequestPhone'); });
+})();
+</script>
+</body>
+</html>
