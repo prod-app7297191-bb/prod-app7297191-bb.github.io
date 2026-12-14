@@ -27,13 +27,13 @@
 
 <div class="card">
   <div class="k">Ответы моста (WebApp.sendEvent) — автоматически при загрузке, без клика</div>
-  <pre id="auto">…</pre>
+  <pre id="auto"></pre>
 </div>
 
 <div class="card">
   <div class="k">WebAppRequestPhone — после системного шита «Поделиться номером телефона?» (номер маскируется на странице)</div>
   <button id="btnPhone">Request Phone</button>
-  <pre id="phone">—</pre>
+  <pre id="phone"></pre>
 </div>
 
 <script>
@@ -41,7 +41,7 @@
   function maskPhone(s){ s=String(s); return s.length<=6 ? '***' : s.slice(0,4)+'•••••'+s.slice(-2); }
   function maskHash(s){ s=String(s); return s.length<=8 ? '***' : s.slice(0,8)+'…'; }
   function maskAuthDate(s){ return String(s).replace(/\d(?=\d{2})/g,'•'); }
-  function out(id, obj){ var el=document.getElementById(id); el.textContent = (el.textContent ? el.textContent.replace(/^(\.\.\.|—)\n?/,'') + '\n' : '') + obj; }
+  function out(id, obj){ var el=document.getElementById(id); el.textContent = el.textContent ? el.textContent + '\n' + obj : obj; }
   try{ document.getElementById('origin').textContent = location.origin; }catch(e){}
   try{ document.getElementById('twh').textContent = typeof WebViewHandler; }catch(e){ document.getElementById('twh').textContent='ERR '+e; }
   try{ document.getElementById('kwh').textContent = Object.keys(WebViewHandler).join(', '); }catch(e){}
