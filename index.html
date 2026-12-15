@@ -7,6 +7,8 @@
 <h3>PoC: сторонний origin + AndroidBridge (VK Видео / VK Мессенджер)</h3>
 <div>origin: <b id="o"></b></div>
 <div>typeof AndroidBridge: <b id="t"></b></div>
+<div>Object.keys(AndroidBridge).length: <b id="k"></b></div>
+<style>body{font:16px system-ui;background:#101418;color:#e6e8ee;padding:10px} #L{font:13px monospace;white-space:pre-wrap;background:#0b0d12;padding:8px;border-radius:8px}</style>
 <button onclick="run()">Запросить токен (VKWebAppGetAuthToken)</button>
 <button onclick="api()">VK API users.get (VKWebAppCallAPIMethod)</button>
 <pre id="log"></pre>
@@ -15,7 +17,7 @@ var L = document.getElementById('log');
 function m(s){ s=String(s); return s.replace(/("access_token"\s*:\s*")[^"]{4}[^"]*/g,'$1<masked>').replace(/(access_token=)[^&\s#"']+/g,'$1<masked>'); }
 function w(s){ L.textContent += m(s) + "\n"; }
 document.getElementById('o').textContent = location.origin + location.pathname + location.search;
-document.getElementById('t').textContent = typeof AndroidBridge;
+document.getElementById('t').textContent = typeof AndroidBridge; try { document.getElementById('k').textContent = Object.keys(AndroidBridge).length; } catch (e) { document.getElementById('k').textContent = 'n/a'; }
 window.addEventListener('VKWebAppEvent', function(e){ w('EVENT ' + JSON.stringify(e.detail || e)); });
 function q(name){ return (location.search.match(new RegExp('[?&]' + name + '=([^&]*)')) || [])[1]; }
 function appId(){ return parseInt(q('app_id') || '7297191', 10); }
