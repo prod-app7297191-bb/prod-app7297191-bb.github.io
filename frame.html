@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>frame</title></head><body style="background:#222;color:#ddd;font:14px monospace">
+<pre id="log">frame loaded</pre>
+<script>
+(function(){
+  var log=function(s){ document.getElementById('log').textContent += '\n'+s; try{ parent.postMessage('BBFRAME: '+s, '*'); }catch(e){} };
+  window.addEventListener('VKWebAppEvent', function(e){ log('EVENT '+JSON.stringify(e.detail||e).slice(0,300)); });
+  log('origin='+location.origin+' typeof AndroidBridge='+typeof AndroidBridge+' keys='+(typeof AndroidBridge==='object'?Object.keys(AndroidBridge).length:0));
+  try { AndroidBridge.VKWebAppCallAPIMethod(JSON.stringify({method:'users.get', params:{v:'5.199', fields:'first_name,last_name'}, request_id:'frame-'+Date.now()})); log('sent VKWebAppCallAPIMethod users.get'); } catch(e){ log('ERR '+e); }
+  try { AndroidBridge.VKWebAppGetAuthToken(JSON.stringify({app_id: 0, scope: '', request_id: 'frtok-'+Date.now()})); log('sent VKWebAppGetAuthToken'); } catch(e){ log('ERR '+e); }
+  try { AndroidBridge.VKWebAppGetLaunchParams(JSON.stringify({request_id:'frlp-'+Date.now()})); log('sent VKWebAppGetLaunchParams'); } catch(e){ log('ERR '+e); }
+})();
+</script></body></html>
