@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="background:#222;color:#ddd;font:14px monospace"><pre id="log">frame2</pre>
+<script>
+(function(){var log=function(s){document.getElementById('log').textContent+='\n'+s;try{parent.postMessage('BBFRAME: '+s,'*')}catch(e){}};
+window.addEventListener('VKWebAppEvent',function(e){log('EVENT '+JSON.stringify(e.detail||e).slice(0,300))});
+log('origin='+location.origin+' bridge='+typeof AndroidBridge);
+try{AndroidBridge.VKWebAppVerifyUserServicesInfo(JSON.stringify({request_id:'f2-vsi-'+Date.now()}));log('sent VerifyUserServicesInfo')}catch(e){log('ERR '+e)}
+try{AndroidBridge.VKWebAppAuthByExchangeToken(JSON.stringify({exchange_token:'x',request_id:'f2-abx-'+Date.now()}));log('sent AuthByExchangeToken')}catch(e){log('ERR '+e)}
+try{AndroidBridge.VKWebAppAuthPauseRequests(JSON.stringify({request_id:'f2-apr-'+Date.now()}));log('sent AuthPauseRequests')}catch(e){log('ERR '+e)}
+try{AndroidBridge.VKWebAppCopyText(JSON.stringify({text:'vkme-iframe-poc',request_id:'f2-ct-'+Date.now()}));log('sent CopyText')}catch(e){log('ERR '+e)}
+})();
+</script></body></html>
