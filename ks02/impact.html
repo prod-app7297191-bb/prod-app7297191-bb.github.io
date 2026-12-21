@@ -66,34 +66,43 @@ pre{margin:0;font-size:22px;line-height:1.35;white-space:pre-wrap;word-break:bre
   function callGeo(){
     if(geoCalled) return;
     geoCalled=true;
-    append("CALL=getCurrentLocation payload={}");
-    try { window.api.handleMessagePromise("getCurrentLocation","{}",2,"ks02ctx"); }
-    catch(e){ append("CALL_ERR type="+typeof e); }
+    append("CALL=getCurrentLocation via yandex.device.getCurrentLocation()");
+    try {
+      var p=window.yandex.device.getCurrentLocation();
+      Promise.resolve(p).then(
+        function(v){ append("METHOD=getCurrentLocation"); append(redactGeo(v)); },
+        function(e){ append("METHOD=getCurrentLocation"); append(redactError(e)); }
+      );
+    } catch(e){ append("CALL_ERR type="+typeof e); }
   }
 
-  window.yandex={iot:{contextId:"ks02ctx",promiseManager:{
-    resolve:function(id,data){
-      if(id===1){ append("METHOD=getXTokenCode"); append(redactToken(data)); callGeo(); }
-      else if(id===2){ append("METHOD=getCurrentLocation"); append(redactGeo(data)); }
-      else { append("METHOD=unknown id="+id); }
-    },
-    reject:function(id,err){
-      if(id===1){ append("METHOD=getXTokenCode"); append(redactError(err)); callGeo(); }
-      else if(id===2){ append("METHOD=getCurrentLocation"); append(redactError(err)); }
-      else { append("METHOD=unknown id="+id); append(redactError(err)); }
-    }
-  }}};
+  function callToken(){
+    append("API_READY=true");
+    append("CALL=getXTokenCode via yandex.quasar.getXTokenCode()");
+    try {
+      var p=window.yandex.quasar.getXTokenCode();
+      Promise.resolve(p).then(
+        function(v){ append("METHOD=getXTokenCode"); append(redactToken(v)); callGeo(); },
+        function(e){ append("METHOD=getXTokenCode"); append(redactError(e)); callGeo(); }
+      );
+    } catch(e){ append("CALL_ERR type="+typeof e); callGeo(); }
+    setTimeout(callGeo, 8000);
+  }
 
   append("API_TYPE="+typeof window.api);
   append("API_KEYS="+((window.api && typeof window.api==='object')?Object.keys(window.api).join(","):"n/a"));
-  if(window.api && typeof window.api.handleMessagePromise==='function'){
-    append("CALL=getXTokenCode payload={}");
-    try { window.api.handleMessagePromise("getXTokenCode","{}",1,"ks02ctx"); }
-    catch(e){ append("CALL_ERR type="+typeof e); callGeo(); }
-    setTimeout(function(){ callGeo(); }, 6000);
-  } else {
-    append("NO_BRIDGE");
-  }
+  var tries=0;
+  var timer=setInterval(function(){
+    tries++;
+    if(window.yandex && window.yandex.quasar && typeof window.yandex.quasar.getXTokenCode==='function' &&
+       window.yandex.device && typeof window.yandex.device.getCurrentLocation==='function'){
+      clearInterval(timer);
+      callToken();
+    } else if(tries>24){
+      clearInterval(timer);
+      append("NO_YANDEX_WRAPPER tries="+tries);
+    }
+  }, 500);
 })();
 </script>
 </body></html>
