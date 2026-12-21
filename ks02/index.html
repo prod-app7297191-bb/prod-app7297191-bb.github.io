@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>KS02_CANARY</title></head>
+<body>
+<h1 id="canary">KS02_CANARY_OWN_PAGE</h1>
+<pre id="api"></pre>
+<script>
+(function(){
+  var out = [];
+  var apiType = typeof window.api;
+  out.push("API_TYPE=" + apiType);
+  try { out.push("API_KEYS=" + ((window.api && typeof window.api === "object") ? Object.keys(window.api).join(",") : "n/a")); } catch(e) { out.push("API_KEYS_ERR=" + e); }
+  try { out.push("HANDLE_PROMISE=" + ((window.api && typeof window.api.handleMessagePromise) || "undefined")); } catch(e) { out.push("HP_ERR=" + e); }
+  try {
+    if (window.api && typeof window.api.getSupportedFeatures === "function") {
+      out.push("SUPPORTED_FEATURES=" + String(window.api.getSupportedFeatures()));
+    } else {
+      out.push("SUPPORTED_FEATURES=not_callable");
+    }
+  } catch(e) { out.push("SUPPORTED_FEATURES_ERR=" + e); }
+  out.push("UA=" + navigator.userAgent);
+  document.getElementById("api").textContent = out.join("\n");
+})();
+</script>
+</body></html>
