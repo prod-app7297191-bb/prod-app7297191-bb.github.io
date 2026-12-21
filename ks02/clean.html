@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KS02_CANARY_CLEAN</title>
+<style>
+html,body{margin:0;padding:0;background:#fff;color:#000;font-family:monospace;}
+body{font-size:24px;line-height:1.35;padding:150px 14px 24px 14px;white-space:pre-wrap;word-break:break-word;}
+h1{font-size:28px;margin:0 0 14px 0;line-height:1.2;}
+pre{margin:0;font-size:22px;line-height:1.35;white-space:pre-wrap;word-break:break-word;}
+</style></head>
+<body>
+<h1 id="canary">KS02_CANARY_OWN_PAGE</h1>
+<pre id="api">probing...</pre>
+<script>
+(function(){
+  var out=[];
+  out.push("API_TYPE="+typeof window.api);
+  try { out.push("API_KEYS="+((window.api && typeof window.api==='object')?Object.keys(window.api).join(","):"n/a")); } catch(e){ out.push("API_KEYS_ERR"); }
+  try { out.push("HANDLE_PROMISE="+((window.api && typeof window.api.handleMessagePromise)||"undefined")); } catch(e){ out.push("HP_ERR"); }
+  try { out.push("SUPPORTED_FEATURES_COUNT="+String(window.api.getSupportedFeatures()).split(", ").length); } catch(e){ out.push("FEATURES_ERR"); }
+  out.push("UA_HAS_WV="+(/ wv/.test(navigator.userAgent)));
+  out.push("UA_HAS_IOT="+(/IOT\/1\.0/.test(navigator.userAgent)));
+  document.getElementById("api").textContent=out.join("\n");
+})();
+</script>
+</body></html>
