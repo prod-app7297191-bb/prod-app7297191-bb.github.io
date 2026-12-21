@@ -1,0 +1,99 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KS02_IMPACT_REDACTED</title>
+<style>
+html,body{margin:0;padding:0;background:#fff;color:#000;font-family:monospace;}
+body{font-size:24px;line-height:1.35;padding:150px 14px 24px 14px;white-space:pre-wrap;word-break:break-word;}
+h1{font-size:28px;margin:0 0 14px 0;line-height:1.2;}
+pre{margin:0;font-size:22px;line-height:1.35;white-space:pre-wrap;word-break:break-word;}
+</style></head>
+<body>
+<h1 id="canary">KS02_IMPACT_OWN_PAGE</h1>
+<pre id="out">starting...</pre>
+<script>
+(function(){
+  var out=[];
+  function append(s){ out.push(s); document.getElementById('out').textContent=out.join("\n"); }
+  var geoCalled=false;
+
+  function redactToken(v){
+    var t=typeof v;
+    if(t==='string'){
+      return "RESULT=SUCCESS TYPE=string LENGTH="+v.length+" PREFIX6="+v.slice(0,6);
+    }
+    if(v && typeof v==='object'){
+      var keys=Object.keys(v); var parts=[];
+      for(var i=0;i<keys.length && i<12;i++){
+        var k=keys[i]; var x=v[k]; var tx=typeof x;
+        if(tx==='string'){ parts.push(k+":string:len="+x.length+":prefix6="+x.slice(0,6)); }
+        else if(tx==='number'||tx==='boolean'){ parts.push(k+":"+tx+":redacted"); }
+        else { parts.push(k+":"+tx); }
+      }
+      return "RESULT=SUCCESS TYPE=object FIELDS="+keys.join(",")+" DETAIL="+parts.join(";");
+    }
+    return "RESULT=SUCCESS TYPE="+t;
+  }
+
+  function redactGeo(v){
+    var t=typeof v;
+    if(v && typeof v==='object'){
+      var keys=Object.keys(v);
+      var exp=["latitude","longitude","accuracy","isMock","altitude","altitudeAccuracy","heading","speed"];
+      var present=[]; var types=[];
+      for(var i=0;i<exp.length;i++){
+        if(exp[i] in v){ present.push(exp[i]); types.push(exp[i]+":"+typeof v[exp[i]]); }
+      }
+      return "RESULT=SUCCESS TYPE=object FIELDS="+keys.join(",")+" EXPECTED_PRESENT="+present.join(",")+" TYPES="+types.join(",");
+    }
+    return "RESULT=SUCCESS TYPE="+t;
+  }
+
+  function redactError(v){
+    var t=typeof v;
+    if(v && typeof v==='object'){
+      var keys=Object.keys(v); var safe=[];
+      for(var i=0;i<keys.length;i++){
+        var k=keys[i]; var x=v[k];
+        if(typeof x==='string' && x.length<32 && /^[A-Z_]+$/.test(x)){ safe.push(k+"="+x); }
+        else { safe.push(k+":"+typeof x); }
+      }
+      return "RESULT=ERROR TYPE=object FIELDS="+keys.join(",")+" DETAIL="+safe.join(";");
+    }
+    if(t==='string'){ return "RESULT=ERROR TYPE=string LENGTH="+v.length; }
+    return "RESULT=ERROR TYPE="+t;
+  }
+
+  function callGeo(){
+    if(geoCalled) return;
+    geoCalled=true;
+    append("CALL=getCurrentLocation payload={}");
+    try { window.api.handleMessagePromise("getCurrentLocation","{}",2,"ks02ctx"); }
+    catch(e){ append("CALL_ERR type="+typeof e); }
+  }
+
+  window.yandex={iot:{contextId:"ks02ctx",promiseManager:{
+    resolve:function(id,data){
+      if(id===1){ append("METHOD=getXTokenCode"); append(redactToken(data)); callGeo(); }
+      else if(id===2){ append("METHOD=getCurrentLocation"); append(redactGeo(data)); }
+      else { append("METHOD=unknown id="+id); }
+    },
+    reject:function(id,err){
+      if(id===1){ append("METHOD=getXTokenCode"); append(redactError(err)); callGeo(); }
+      else if(id===2){ append("METHOD=getCurrentLocation"); append(redactError(err)); }
+      else { append("METHOD=unknown id="+id); append(redactError(err)); }
+    }
+  }}};
+
+  append("API_TYPE="+typeof window.api);
+  append("API_KEYS="+((window.api && typeof window.api==='object')?Object.keys(window.api).join(","):"n/a"));
+  if(window.api && typeof window.api.handleMessagePromise==='function'){
+    append("CALL=getXTokenCode payload={}");
+    try { window.api.handleMessagePromise("getXTokenCode","{}",1,"ks02ctx"); }
+    catch(e){ append("CALL_ERR type="+typeof e); callGeo(); }
+    setTimeout(function(){ callGeo(); }, 6000);
+  } else {
+    append("NO_BRIDGE");
+  }
+})();
+</script>
+</body></html>
